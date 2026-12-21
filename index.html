@@ -56,14 +56,14 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}tbody tr{cursor:poi
 <label>Quarter<select id="fqt"></select></label><label>Month<select id="fm"></select></label><label>District<select id="fd"></select></label><label>Ownership<select id="fo"></select></label>
 <label>Format Type<select id="ff"></select></label><label>Facility Type<select id="ft"></select></label>
 <label>Search facility (name / code)<input id="fq" list="fl" placeholder="Type to search…"><datalist id="fl"></datalist></label>
-<label style="flex-direction:row;align-items:center;gap:8px;font-size:15px;cursor:pointer;color:#fff"><input type="checkbox" id="cmp" style="width:22px;height:22px;padding:0"> Compare with previous year (2025-26)</label><label>&nbsp;<button id="rs">Reset filters</button></label><label>&nbsp;<button id="cq" style="background:#f59e0b;color:#1b2430;border-color:#f59e0b;font-weight:700">🔎 Custom Query</button></label></div></header>
+<label style="flex-direction:row;align-items:center;gap:8px;font-size:15px;cursor:pointer;color:#fff"><input type="checkbox" id="cmp" title="Single month: compared with the previous month. Quarter or all months: compared with the same period of 2025-26." style="width:22px;height:22px;padding:0"> Compare with previous period</label><label>&nbsp;<button id="rs">Reset filters</button></label><label>&nbsp;<button id="cq" style="background:#f59e0b;color:#1b2430;border-color:#f59e0b;font-weight:700">🔎 Custom Query</button></label></div></header>
 <main><div class="chips" id="chips"></div><div id="cmpnote" class="cmpn" style="display:none"></div><div class="cards" id="cards"></div>
 <div class="grid">
 <div class="pn wide"><h3>Monthly trend – <span class="mn"></span> <small style="color:var(--mu)">(click a month to filter)</small></h3><div class="cv"><canvas id="c_tr"></canvas></div></div>
 <div class="pn wide" id="stp" style="--pc:#f59e0b"><h3>⭐ District Star Ranking – overall data reporting <small style="color:var(--mu)">(click a bar or row to filter the dashboard to that district)</small></h3>
 <div class="sbs"><div class="cv t" style="height:620px"><canvas id="c_s"></canvas></div>
 <div class="tw" style="max-height:none"><table id="stt" style="min-width:520px"></table></div></div>
-<p style="font-size:13px;color:var(--mu);margin:8px 0 0"><b>How stars are calculated:</b> score (0–100) = average of ① <b>Active reporting</b> – % of facility-months with any service data, ② <b>Key-indicator completeness</b> – % of active facility-months with no "reported 0 while main indicator &gt; 0" flag, ③ <b>Validation compliance</b> – % of active facility-months passing all validation rules. Stars: 5★ ≥ 80 · 4★ 70–79.9 · 3★ 60–69.9 · 2★ 50–59.9 · 1★ &lt; 50. Ownership, format, facility-type, search and month filters apply. This ranking covers 2026-27 only and is not affected by the previous-year comparison.</p></div>
+<p style="font-size:13px;color:var(--mu);margin:8px 0 0"><b>How stars are calculated:</b> score (0–100) = average of ① <b>Active reporting</b> – % of facility-months with any service data, ② <b>Key-indicator completeness</b> – % of active facility-months with no "reported 0 while main indicator &gt; 0" flag, ③ <b>Validation compliance</b> – % of active facility-months passing all validation rules. Stars: 5★ ≥ 80 · 4★ 70–79.9 · 3★ 60–69.9 · 2★ 50–59.9 · 1★ &lt; 50. Ownership, format, facility-type, search and month filters apply. This ranking covers 2026-27 only and is not affected by the comparison option.</p></div>
 <div class="pn"><h3>By district – <span class="mn"></span></h3><div class="cv t"><canvas id="c_d"></canvas></div></div>
 <div class="pn"><h3>By ownership – <span class="mn"></span></h3><div class="cv"><canvas id="c_o"></canvas></div></div>
 <div class="pn"><h3>By format type – <span class="mn"></span></h3><div class="cv"><canvas id="c_f"></canvas></div></div>
@@ -177,6 +177,9 @@ const PL=(arr)=>{arr=arr||D.months;if(S.m>=0)return arr[S.m];const ms=MS();if(!m
 const mv=(f,id,m)=>{const a=f[6][II[id][0]];return a?(m<0?MS().reduce((s,i)=>s+(a[i]||0),0):a[m]):0};
 const pv=(f,id,m)=>{const a=f[7][II[id][0]];return a?(m<0?MS().reduce((s,i)=>s+(a[i]||0),0):a[m]||0):0};
 const chg=(c,p)=>{if(!p)return c?'new':'–';const x=(c-p)/p*100;return (x>=0?'▲ +':'▼ ')+x.toFixed(1)+'%'},cc=(c,p)=>!p?'na':c>=p?'up':'dn',ptx=(c,p)=>!p?(c?'(new)':''):'('+(c>=p?'+':'')+((c-p)/p*100).toFixed(1)+'%)';
+const pvMar=(f,id)=>{const a=f[7][II[id][0]];return a?(a[11]||0):0};
+const cmpv=(f,id,m)=>{if(S.m>=0){const mm=m<0?S.m:m;return mm>0?mv(f,id,mm-1):pvMar(f,id)}return pv(f,id,m)};
+const CLb=()=>S.m>=0?(S.m>0?D.months[S.m-1]:D.pmonths[11]):'2025-26',CS=()=>S.m>=0?'PM':'PY';
 function filt(skip,po){const q=S.q.toLowerCase();return D.fac.filter(f=>{if(f[8]&&!po)return false;for(const k in FI){if(k!==skip&&S[k]>=0&&f[FI[k]]!==S[k])return false}
  return !q||f[1].toLowerCase().includes(q)||f[0].includes(q)})}
 const CH={};Chart.defaults.font.size=15;const PAL=['#0b9ec9','#7c3aed','#10b981','#f59e0b','#ef4444','#ec4899','#14b8a6','#6366f1','#84cc16','#f97316','#06b6d4','#a855f7'];
@@ -184,8 +187,8 @@ function chart(id,type,labels,data,sel,onclick,horiz,colors,prev){
  const acc=css('--ac'),hi=css('--hi'),dim=css('--dim'),tx=css('--mu'),bd=css('--bd');
  const bg=labels.map((_,i)=>colors?colors[i%colors.length]:(sel===null||sel===undefined||sel===i)?PAL[i%PAL.length]:dim);
  const bc=labels.map((_,i)=>sel===i?hi:'transparent');
- const ds=[{label:prev?'2026-27':undefined,data,backgroundColor:bg,borderColor:type==='line'?'#7c3aed':bc,borderWidth:2,fill:false,tension:.25,pointRadius:type==='line'?5:0,pointBackgroundColor:bg}];
- if(prev)ds.push(type==='line'?{label:'2025-26',data:prev,borderColor:'#94a3b8',backgroundColor:'#94a3b8',borderDash:[7,5],borderWidth:2,fill:false,tension:.25,pointRadius:4}:type==='doughnut'?{label:'2025-26',data:prev,backgroundColor:bg.map(c=>c+'66'),borderWidth:1}:{label:'2025-26',data:prev,backgroundColor:'#94a3b8',borderWidth:0});
+ const ds=[{label:prev?(S.m>=0&&id!=='c_tr'?D.months[S.m]:'2026-27'):undefined,data,backgroundColor:bg,borderColor:type==='line'?'#7c3aed':bc,borderWidth:2,fill:false,tension:.25,pointRadius:type==='line'?5:0,pointBackgroundColor:bg}];
+ if(prev)ds.push(type==='line'?{label:(S.m>=0&&id==='c_tr'?'Previous month':CLb()),data:prev,borderColor:'#94a3b8',backgroundColor:'#94a3b8',borderDash:[7,5],borderWidth:2,fill:false,tension:.25,pointRadius:4}:type==='doughnut'?{label:(S.m>=0&&id==='c_tr'?'Previous month':CLb()),data:prev,backgroundColor:bg.map(c=>c+'66'),borderWidth:1}:{label:(S.m>=0&&id==='c_tr'?'Previous month':CLb()),data:prev,backgroundColor:'#94a3b8',borderWidth:0});
  const cfg={type,data:{labels,datasets:ds},
  options:{responsive:true,maintainAspectRatio:false,animation:{duration:250},indexAxis:horiz?'y':'x',onClick:(e,els)=>{if(els.length)onclick(els[0].index)},
  onHover:(e,els)=>{e.native.target.style.cursor=els.length?'pointer':'default'},
@@ -199,24 +202,24 @@ function render(){
  K.forEach(k=>$(k[2]).value=S[k[0]]);$('fm').value=S.m;$('fqt').value=S.qt;$('fq').value=S.q;
  document.querySelectorAll('.mn').forEach(e=>e.textContent=II[S.met][1]);
  const all=filt(),M=S.m,CMP=S.cmp,allP=CMP?filt(undefined,S.po):[];$('cmp').checked=CMP;
- {const n=D.months.length,nPO=allP.filter(f=>f[8]).length;const nb=$('cmpnote');nb.style.display=CMP?'':'none';if(CMP)nb.innerHTML=`<b>Comparison with previous year:</b> same ${S.m<0?'months':'month'} of 2025-26 (${PL(D.pmonths)}) vs ${PL()}. Increase/decrease is % change of 2026-27 over 2025-26 (&#9650; up, &#9660; down). ${nPO} facilities that reported in 2025-26 but have no 2026-27 record are ${S.po?'<b>included</b>':'<b>excluded</b>'} in the previous-year figures &nbsp;<label style="cursor:pointer"><input type="checkbox" id="po" ${S.po?'checked':''}> include them</label>`}{$('mb').innerHTML='<b>QUARTER</b>'+[0,1,2,3].map(q=>`<button data-qq="${q}" ${D.months.length>q*3?'':'disabled'} class="${S.qt===q?'on':''}">Q${q+1} · ${QN[q]}</button>`).join('')}
+ {const n=D.months.length,nPO=allP.filter(f=>f[8]).length;const nb=$('cmpnote');nb.style.display=CMP?'':'none';if(CMP)nb.innerHTML=`${S.m>=0?`<b>Comparison with previous month:</b> ${D.months[S.m]} vs ${CLb()}. `:`<b>Comparison with previous year:</b> same ${S.qt<0?'months':'period'} of 2025-26: ${PL(D.pmonths)}, compared with ${PL()}. `}Increase/decrease is the % change over the comparison period (&#9650; up, &#9660; down). ${S.m>0?'<span style="display:none">':''}${nPO} facilities that reported in 2025-26 but have no 2026-27 record are ${S.po?'<b>included</b>':'<b>excluded</b>'} in the previous-year figures &nbsp;<label style="cursor:pointer"><input type="checkbox" id="po" ${S.po?'checked':''}> include them</label>${S.m>0?'</span>':''}`}{$('mb').innerHTML='<b>QUARTER</b>'+[0,1,2,3].map(q=>`<button data-qq="${q}" ${D.months.length>q*3?'':'disabled'} class="${S.qt===q?'on':''}">Q${q+1} · ${QN[q]}</button>`).join('')}
  $('cnt').textContent=fmt(all.length)+' facilities';
  // chips
  const ch=[];K.forEach(k=>{if(S[k[0]]>=0)ch.push([k[0],D.dims[k[1]][S[k[0]]]])});if(S.m>=0)ch.push(['m',D.months[S.m]]);if(S.qt>=0)ch.push(['qt',PL()]);if(S.q)ch.push(['q','Search: '+S.q]);
  $('chips').innerHTML=ch.length?ch.map(c=>`<span class="chip" data-k="${c[0]}">${c[1]} ✕</span>`).join(''):'<span style="color:var(--mu);font-size:15px">Click any card, bar, slice or month to cross-filter. Active filters appear here.</span>';
  // cards
- $('cards').innerHTML=ids.map((id,ix)=>{const t=all.reduce((s,f)=>s+mv(f,id,M),0),nz=all.filter(f=>mv(f,id,M)>0).length,p=CMP?allP.reduce((s,f)=>s+pv(f,id,M),0):0;
-  return `<button class="sc ${id===S.met?'on':''}" data-id="${id}" style="--c:${PAL[ix%PAL.length]}"><div class="l">${II[id][1]}</div><div class="v">${fmt(t)}</div><div class="s">${fmt(nz)} facilities reporting</div>${CMP?`<div class="s">2025-26: <b>${fmt(p)}</b></div><div class="cp ${cc(t,p)}">${chg(t,p)}</div>`:''}</button>`}).join('');
+ $('cards').innerHTML=ids.map((id,ix)=>{const t=all.reduce((s,f)=>s+mv(f,id,M),0),nz=all.filter(f=>mv(f,id,M)>0).length,p=CMP?allP.reduce((s,f)=>s+cmpv(f,id,M),0):0;
+  return `<button class="sc ${id===S.met?'on':''}" data-id="${id}" style="--c:${PAL[ix%PAL.length]}"><div class="l">${II[id][1]}</div><div class="v">${fmt(t)}</div><div class="s">${fmt(nz)} facilities reporting</div>${CMP?`<div class="s">${CLb()}: <b>${fmt(p)}</b></div><div class="cp ${cc(t,p)}">${chg(t,p)}</div>`:''}</button>`}).join('');
  // trend
  const ML=MS(),tr=ML.map(m=>all.reduce((s,f)=>s+mv(f,S.met,m),0));
- chart('c_tr','line',ML.map(m=>D.months[m]),tr,S.m<0?null:ML.indexOf(S.m),i=>{const m=ML[i];S.m=S.m===m?-1:m;if(S.m>=0)S.qt=-1;render()},false,null,CMP?ML.map(m=>allP.reduce((s,f)=>s+pv(f,S.met,m),0)):undefined);
+ chart('c_tr','line',ML.map(m=>D.months[m]),tr,S.m<0?null:ML.indexOf(S.m),i=>{const m=ML[i];S.m=S.m===m?-1:m;if(S.m>=0)S.qt=-1;render()},false,null,CMP?ML.map(m=>allP.reduce((s,f)=>s+cmpv(f,S.met,m),0)):undefined);
  // dims
- K.forEach(k=>{const base=filt(k[0]),n=D.dims[k[1]].length,a=new Array(n).fill(0);base.forEach(f=>a[f[FI[k[0]]]]+=mv(f,S.met,M));const ap=new Array(n).fill(0);if(CMP)filt(k[0],S.po).forEach(f=>ap[f[FI[k[0]]]]+=pv(f,S.met,M));
+ K.forEach(k=>{const base=filt(k[0]),n=D.dims[k[1]].length,a=new Array(n).fill(0);base.forEach(f=>a[f[FI[k[0]]]]+=mv(f,S.met,M));const ap=new Array(n).fill(0);if(CMP)filt(k[0],S.po).forEach(f=>ap[f[FI[k[0]]]]+=cmpv(f,S.met,M));
   let ix=a.map((v,i)=>i).filter(i=>a[i]>0||ap[i]>0||S[k[0]]===i).sort((x,y)=>a[y]-a[x]);if(k[0]==='t')ix=ix.slice(0,12);
   const lb=ix.map(i=>D.dims[k[1]][i]),dt=ix.map(i=>a[i]),sel=S[k[0]]<0?null:ix.indexOf(S[k[0]]);
   chart(k[3],k[0]==='o'?'doughnut':'bar',lb,dt,sel,j=>tog(k[0],ix[j]),k[0]!=='o'&&k[0]!=='f',k[0]==='o'?['#0b9ec9','#f2711c']:null,CMP?ix.map(i=>ap[i]):undefined)});
  // comparison
- chart('c_i','bar',ids.map(i=>II[i][1]),ids.map(i=>all.reduce((s,f)=>s+mv(f,i,M),0)),ids.indexOf(S.met),j=>{S.met=ids[j];render()},true,null,CMP?ids.map(i=>allP.reduce((s,f)=>s+pv(f,i,M),0)):undefined);$('c_i').parentNode.style.height=(CMP?Math.max(460,ids.length*46):460)+'px';
+ chart('c_i','bar',ids.map(i=>II[i][1]),ids.map(i=>all.reduce((s,f)=>s+mv(f,i,M),0)),ids.indexOf(S.met),j=>{S.met=ids[j];render()},true,null,CMP?ids.map(i=>allP.reduce((s,f)=>s+cmpv(f,i,M),0)):undefined);$('c_i').parentNode.style.height=(CMP?Math.max(460,ids.length*46):460)+'px';
  table(all);stars()}
 const STAR=[50,60,70,80],SCOL=['#ef4444','#f97316','#f59e0b','#84cc16','#10b981'],ACT=['opd','ipd','anc','del','ish','lab','edr','pen1','cond','nsv'];
 let QQ=null;
@@ -233,7 +236,7 @@ function stars(){const box=$('stp');box.style.display=S.pg===0?'':'none';if(S.pg
  rows.map((r,i)=>`<tr data-dd="${r.d}"><td>${i+1}</td><td>${D.dims['District Name'][r.d]}</td><td style="color:${SCOL[r.st-1]};font-size:20px;letter-spacing:2px;white-space:nowrap">${stx(r.st)}</td><td class="n"><b>${r.sc.toFixed(1)}</b></td><td class="n">${r.A.toFixed(1)}</td><td class="n">${r.C.toFixed(1)}</td><td class="n">${r.V.toFixed(1)}</td></tr>`).join('')+'</tbody>';const tb=$('stt'),hh=tb.tHead.offsetHeight,ch=CH.c_s;$('c_s').parentNode.style.height=(tb.offsetHeight+36)+'px';ch.options.layout={padding:{top:hh,bottom:2}};ch.resize();ch.update('none')}
 function table(all){
  const Pg=PAGES[S.pg],rules=Pg[3],must=Pg[4],M=S.m,cols=[...new Set(Pg[2].concat(rules.flatMap(r=>r[1])))];
- const rows=all.map(f=>{const v={},p={};cols.forEach(c=>{v[c]=mv(f,c,M);if(S.cmp)p[c]=pv(f,c,M)});const gv=i=>v[i]!==undefined?v[i]:mv(f,i,M);
+ const rows=all.map(f=>{const v={},p={};cols.forEach(c=>{v[c]=mv(f,c,M);if(S.cmp)p[c]=cmpv(f,c,M)});const gv=i=>v[i]!==undefined?v[i]:mv(f,i,M);
   const less=must.filter(c=>v[c]===0&&v[cols[0]]>0),bad=[],lab=[],hit=[];
   rules.forEach((r,ri)=>{let x=false,mm=M;if(M>=0)x=r[2](gv);else for(const m of MS()){if(x)break;x=r[2](i=>mv(f,i,m));mm=m}if(x){bad.push(...r[1]);lab.push(r[0].replace('[V] ','')+(typeof x==='string'?' ['+x+(M<0?' in '+D.months[mm]:'')+']':''));hit.push(ri)}});
   return {f,v,p,less,bad,lab,hit,non:cols.every(c=>v[c]===0),rep:cols.some(c=>v[c]>0)}});
@@ -249,8 +252,8 @@ function table(all){
  const rs=(S.tab<0?r1:r1.filter(r=>r.f[4]==S.tab)).sort((a,b)=>key(b)-key(a)),sh=rs.slice(0,S.lim);
  $('tbl').innerHTML='<thead><tr><th>#</th><th>Facility</th><th>District</th><th>Format</th>'+cols.map(c=>`<th class="n" data-s="${c}" style="cursor:pointer" title="${II[c][1]}">${II[c][1]}${S.sort===c?' ▼':''}</th>`).join('')+`<th data-s="_f" style="cursor:pointer">Issues${S.sort==='_f'?' ▼':''}</th></tr></thead><tbody>`+
  (sh.map((r,i)=>{const f=r.f;return `<tr data-q="${f[0]}"><td>${i+1}</td><td>${f[1]}<br><small style="color:var(--mu)">${f[0]} · ${D.dims['Facility Type'][f[5]]} · ${D.dims.Ownership[f[3]]}</small></td><td>${D.dims['District Name'][f[2]]}</td><td>${D.dims['Format Type'][f[4]]}</td>`+
-  cols.map(c=>`<td class="n ${r.less.includes(c)?'cr':r.bad.includes(c)?'ca':''}">${fmt(r.v[c])}${S.cmp?`<div class="py">PY ${fmt(r.p[c])} <span class="${cc(r.v[c],r.p[c])}">${chg(r.v[c],r.p[c])}</span></div>`:''}</td>`).join('')+`<td style="font-size:13px;min-width:200px">${r.non?'<b>Non-reporting</b>':''}${r.less.map(c=>'Zero: '+II[c][1]).concat(r.lab).join('; ')}</td></tr>`}).join('')||`<tr><td colspan="${cols.length+5}">No facilities match.</td></tr>`)+'</tbody>';
- $('tinfo').textContent=`Showing ${sh.length} of ${rs.length}`+(S.cmp?' · PY = same period of 2025-26, with % change of 2026-27':'');$('more').style.display=sh.length<rs.length?'':'none';window._rs=rs;window._cols=cols}
+  cols.map(c=>`<td class="n ${r.less.includes(c)?'cr':r.bad.includes(c)?'ca':''}">${fmt(r.v[c])}${S.cmp?`<div class="py">${CS()} ${fmt(r.p[c])} <span class="${cc(r.v[c],r.p[c])}">${chg(r.v[c],r.p[c])}</span></div>`:''}</td>`).join('')+`<td style="font-size:13px;min-width:200px">${r.non?'<b>Non-reporting</b>':''}${r.less.map(c=>'Zero: '+II[c][1]).concat(r.lab).join('; ')}</td></tr>`}).join('')||`<tr><td colspan="${cols.length+5}">No facilities match.</td></tr>`)+'</tbody>';
+ $('tinfo').textContent=`Showing ${sh.length} of ${rs.length}`+(S.cmp?' · '+CS()+' = '+(S.m>=0?'previous month ('+CLb()+')':'same period of 2025-26')+', with % change':'');$('more').style.display=sh.length<rs.length?'':'none';window._rs=rs;window._cols=cols}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-i],[data-id],[data-k],[data-t],[data-q],[data-fl],[data-rl],[data-s],[data-dd],[data-mm],[data-qq]');if(!t||!t.closest('body'))return;
  if(t.matches('nav button')){S.pg=+t.dataset.i;S.lim=50;S.sort=null;S.fl='all';S.rule=null;S.tab=-1;S.met=PAGES[S.pg][1][0]}
  else if(t.dataset.rl!==undefined){S.rule=+t.dataset.rl<0?null:+t.dataset.rl;S.lim=50}else if(t.dataset.fl){S.fl=t.dataset.fl;S.lim=50}else if(t.dataset.s){S.sort=t.dataset.s}else if(t.dataset.dd!==undefined){S.d=S.d===+t.dataset.dd?-1:+t.dataset.dd}else if(t.dataset.mm!==undefined){S.m=S.m===+t.dataset.mm?-1:+t.dataset.mm;if(S.m>=0)S.qt=-1}else if(t.dataset.qq!==undefined){S.qt=S.qt===+t.dataset.qq?-1:+t.dataset.qq;S.m=-1}else if(t.dataset.id)S.met=t.dataset.id;
@@ -264,7 +267,7 @@ $('fm').onchange=e=>{S.m=+e.target.value;if(S.m>=0)S.qt=-1;render()};$('fqt').on
 $('fq').oninput=e=>{S.q=e.target.value;S.lim=50;render();$('fq').focus()};
 $('rs').onclick=()=>{Object.assign(S,{qt:-1,m:-1,d:-1,o:-1,f:-1,t:-1,q:"",tab:-1,lim:50});render()};
 $('more').onclick=()=>{S.lim+=50;table(filt())};
-$('csv').onclick=()=>{const c=window._cols,L=[['Facility','Code','District','Ownership','Format','Type'].concat(c.map(i=>II[i][1]),S.cmp?c.map(i=>II[i][1]+' (2025-26)'):[],['Issues']).join(',')].concat(window._rs.map(r=>{const f=r.f;return [f[1],f[0],D.dims['District Name'][f[2]],D.dims.Ownership[f[3]],D.dims['Format Type'][f[4]],D.dims['Facility Type'][f[5]]].concat(c.map(i=>r.v[i]),S.cmp?c.map(i=>r.p[i]):[],[(r.non?'Non-reporting; ':'')+r.less.map(x=>'Zero: '+II[x][1]).concat(r.lab).join('; ')]).map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')}));
+$('csv').onclick=()=>{const c=window._cols,L=[['Facility','Code','District','Ownership','Format','Type'].concat(c.map(i=>II[i][1]),S.cmp?c.map(i=>II[i][1]+' ('+CLb()+')'):[],['Issues']).join(',')].concat(window._rs.map(r=>{const f=r.f;return [f[1],f[0],D.dims['District Name'][f[2]],D.dims.Ownership[f[3]],D.dims['Format Type'][f[4]],D.dims['Facility Type'][f[5]]].concat(c.map(i=>r.v[i]),S.cmp?c.map(i=>r.p[i]):[],[(r.non?'Non-reporting; ':'')+r.less.map(x=>'Zero: '+II[x][1]).concat(r.lab).join('; ')]).map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')}));
  saveFile('facility_table.csv','\ufeff'+L.join('\n'))};
 async function saveFile(name,data){
  let dl=null;try{dl=window.claude&&await claude.use('downloads')}catch(e){dl=null}
@@ -281,11 +284,11 @@ $('pdf').onclick=async()=>{const btn=$('pdf'),old=btn.textContent;
  const fl=[];K.forEach(k=>{if(S[k[0]]>=0)fl.push(k[1]+': '+D.dims[k[1]][S[k[0]]])});fl.push('Period: '+PL());if(S.q)fl.push('Search: '+S.q);
  const stl={all:'All facilities',rep:'Reporting facilities',non:'Non-reporting facilities',less:'Less-reporting facilities',bad:'Inconsistent (validation failed)'}[S.fl];
  doc.setFontSize(12);doc.text('HMIS Service Delivery 2026-27 - Delhi: '+cl(Pg[0]),6,8);
- doc.setFontSize(6.5);doc.text(doc.splitTextToSize(cl('Data as on 30 Nov 2026 | List: '+stl+(S.rule!==null?' | Rule: '+Pg[3][S.rule][0].replace('[V] ',''):'')+' | '+fl.join(' | ')+' | Facilities: '+rs.length+(S.cmp?' | Each value is followed by PY = same period of 2025-26 and % change':'')),285),6,12.5);
+ doc.setFontSize(6.5);doc.text(doc.splitTextToSize(cl('Data as on 30 Nov 2026 | List: '+stl+(S.rule!==null?' | Rule: '+Pg[3][S.rule][0].replace('[V] ',''):'')+' | '+fl.join(' | ')+' | Facilities: '+rs.length+(S.cmp?' | Each value is followed by '+CS()+' = '+(S.m>=0?'previous month ('+CLb()+')':'same period of 2025-26')+' and % change':'')),285),6,12.5);
  doc.setFillColor(248,150,150);doc.rect(6,19,4,2.6,'F');doc.text('Reported 0 while main indicator > 0 (less reporting)',11.5,21);
  doc.setFillColor(253,214,120);doc.rect(100,19,4,2.6,'F');doc.text('Fails a validation rule (related items marked; see Issues column)',105.5,21);
  const nc=c.length,head=[['#','Facility','District','Format','Issues / validation failed'].concat(c.map(i=>cl(II[i][1]).slice(0,40)))];
- const body=rs.map((r,i)=>{const f=r.f;return [i+1,cl(f[1]+' ('+f[0]+')'),cl(D.dims['District Name'][f[2]]),cl(D.dims['Format Type'][f[4]]),cl((r.non?'NON-REPORTING; ':'')+r.less.map(x=>'Zero: '+II[x][1]).concat(r.lab).join('; '))].concat(c.map(x=>fmt(r.v[x])+(S.cmp?'\nPY '+fmt(r.p[x])+' '+ptx(r.v[x],r.p[x]):'')))});
+ const body=rs.map((r,i)=>{const f=r.f;return [i+1,cl(f[1]+' ('+f[0]+')'),cl(D.dims['District Name'][f[2]]),cl(D.dims['Format Type'][f[4]]),cl((r.non?'NON-REPORTING; ':'')+r.less.map(x=>'Zero: '+II[x][1]).concat(r.lab).join('; '))].concat(c.map(x=>fmt(r.v[x])+(S.cmp?'\n'+CS()+' '+fmt(r.p[x])+' '+ptx(r.v[x],r.p[x]):'')))});
  const cs={0:{cellWidth:7},1:{cellWidth:34},2:{cellWidth:15},3:{cellWidth:11},4:{cellWidth:50}};c.forEach((_,k)=>cs[k+5]={cellWidth:14});
  doc.autoTable({head,body,startY:24,margin:{left:6,right:6,top:8,bottom:8},styles:{fontSize:5.5,cellPadding:.9,overflow:'linebreak',lineWidth:.1,lineColor:[200,200,200]},headStyles:{fillColor:[11,110,153],fontSize:5,valign:'bottom'},
   columnStyles:cs,horizontalPageBreak:true,horizontalPageBreakRepeat:[0,1,2,3],
